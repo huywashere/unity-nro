@@ -33,9 +33,13 @@ namespace Game1
 
 		public static bool isMultiSever = false;
 
+		public const string ServerAddress = "180.93.36.20";
+
+		public const short ServerPort = 14445;
+
 		public static string ListIP = "Ngọc Rồng 2:180.93.36.20:14445:0,0,0";
 
-		public static string linkDefault = "Ngọc Rồng 2:180.93.36.20:14445:0,0,0";
+		public const string linkDefault = "Ngọc Rồng 2:180.93.36.20:14445:0,0,0";
 
 		public const sbyte languageVersion = 2;
 
@@ -272,25 +276,15 @@ namespace Game1
 
 		public static void GetServerList(string str)
 		{
-			lengthServer = new int[3];
-			string[] array = Res.split(str.Trim(), ",", 0);
-			Res.outz("tem leng= " + array.Length);
-			mResources.loadLanguague(sbyte.Parse(array[array.Length - 2]));
-			nameServer = new string[array.Length - 2];
-			address = new string[array.Length - 2];
-			port = new short[array.Length - 2];
-			language = new sbyte[array.Length - 2];
-			hasConnected = new bool[2];
-			for (int i = 0; i < array.Length - 2; i++)
-			{
-				string[] array2 = Res.split(array[i].Trim(), ":", 0);
-				nameServer[i] = array2[0];
-				address[i] = array2[1];
-				port[i] = short.Parse(array2[2]);
-				language[i] = sbyte.Parse(array2[3].Trim());
-				lengthServer[language[i]]++;
-			}
-			serverPriority = sbyte.Parse(array[array.Length - 1]);
+			lengthServer = new int[3] { 1, 0, 0 };
+			nameServer = new string[1] { "Ngọc Rồng 2" };
+			address = new string[1] { ServerAddress };
+			port = new short[1] { ServerPort };
+			language = new sbyte[1];
+			hasConnected = new bool[1];
+			serverPriority = 0;
+			ipSelect = 0;
+			mResources.loadLanguague(0);
 			SaveIP();
 		}
 
@@ -586,156 +580,22 @@ namespace Game1
 			try
 			{
 				Rms.saveRMSString("NRlink2", ModFunc.EncodeStringToByteArrayString(linkDefault, "69"));
-				SplashScr.loadIP();
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				Debug.LogWarning("Could not save server address: " + ex.Message);
 			}
+			SplashScr.loadIP();
 		}
 
 		public static void SaveIPNew(string ip)
 		{
-			try
-			{
-				Rms.saveRMSString("NRlink2", ModFunc.EncodeStringToByteArrayString(ip, "69"));
-				SplashScr.loadIP();
-			}
-			catch (Exception)
-			{
-			}
+			SaveIP();
 		}
 
 		public static void LoadIP()
 		{
-			try
-			{
-				if (isMultiSever)
-				{
-					if (string.IsNullOrEmpty(ListIP))
-					{
-						GetServerList(linkDefault);
-						return;
-					}
-					lengthServer = new int[3];
-					mResources.loadLanguague(0);
-					string[] array = ListIP.Split(',');
-					if (array.Length <= 1)
-					{
-						GetServerList(linkDefault);
-						return;
-					}
-					int num = array.Length;
-					nameServer = new string[num];
-					address = new string[num];
-					port = new short[num];
-					language = new sbyte[num];
-					for (int i = 0; i < num; i++)
-					{
-						if (string.IsNullOrEmpty(array[i]))
-						{
-							continue;
-						}
-						string[] array2 = array[i].Trim().Split(':');
-						if (array2.Length < 3)
-						{
-							mSystem.println($"Invalid server data at index {i}");
-							continue;
-						}
-						try
-						{
-							nameServer[i] = array2[0];
-							address[i] = array2[1];
-							port[i] = short.Parse(array2[2]);
-							language[i] = 0;
-							lengthServer[language[i]]++;
-						}
-						catch (Exception ex)
-						{
-							mSystem.println($"Error parsing server {i}: {ex.Message}");
-						}
-					}
-				}
-				else
-				{
-					string text = Rms.loadRMSString("NRlink2");
-					if (string.IsNullOrEmpty(text))
-					{
-						GetServerList(linkDefault);
-						return;
-					}
-					string text2 = ModFunc.DecodeByteArrayString(text, "69");
-					if (string.IsNullOrEmpty(text2))
-					{
-						GetServerList(linkDefault);
-						return;
-					}
-					lengthServer = new int[3];
-					mResources.loadLanguague(0);
-					string[] array3 = text2.Split(":0");
-					if (array3.Length <= 1)
-					{
-						GetServerList(linkDefault);
-						return;
-					}
-					int num2 = array3.Length - 1;
-					nameServer = new string[num2];
-					address = new string[num2];
-					port = new short[num2];
-					language = new sbyte[num2];
-					for (int j = 0; j < num2; j++)
-					{
-						string[] array4 = array3[j].Trim(':').Trim(',').Split(':');
-						if (array4.Length < 3)
-						{
-							mSystem.println($"Invalid server data at index {j}");
-							continue;
-						}
-						try
-						{
-							nameServer[j] = array4[0];
-							address[j] = array4[1];
-							port[j] = short.Parse(array4[2]);
-							language[j] = 0;
-							lengthServer[language[j]]++;
-						}
-						catch (Exception ex2)
-						{
-							mSystem.println($"Error parsing server {j}: {ex2.Message}");
-						}
-					}
-				}
-				if (lengthServer[0] == 0)
-				{
-					mSystem.println("No valid servers found");
-					GetServerList(linkDefault);
-					return;
-				}
-				int num3 = Rms.loadRMSInt("svselect");
-				if (num3 >= 0 && num3 < nameServer.Length)
-				{
-					ipSelect = num3;
-					serverPriority = (sbyte)num3;
-				}
-				else
-				{
-					ipSelect = 0;
-					serverPriority = 0;
-				}
-				SplashScr.loadIP();
-			}
-			catch (Exception ex3)
-			{
-				mSystem.println("LoadIP Error: " + ex3.Message);
-				GetServerList(linkDefault);
-				try
-				{
-					SaveIPNew(linkDefault);
-				}
-				catch (Exception ex4)
-				{
-					mSystem.println("SaveIP Error: " + ex4.Message);
-				}
-			}
+			GetServerList(linkDefault);
 		}
 
 		public override void switchToMe()
@@ -1068,6 +928,21 @@ namespace Game1
 			strWait = mResources.PLEASEWAIT;
 			Char.isLoadingMap = false;
 			init();
+			base.switchToMe();
+		}
+
+		public void showConnectionFailure()
+		{
+			GameScr.cmx = 0;
+			GameScr.cmy = 0;
+			selected = 0;
+			initCommand();
+			isWait = false;
+			waitToLogin = false;
+			isAutoConect = false;
+			loadScreen = true;
+			bigOk = true;
+			isGetData = false;
 			base.switchToMe();
 		}
 	}

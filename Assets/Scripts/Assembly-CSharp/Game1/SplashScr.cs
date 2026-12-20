@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace Game1
 {
 	public class SplashScr : mScreen
@@ -27,8 +25,7 @@ namespace Game1
 		public override void update()
 		{
 			ServerListScreen.updateDeleteData();
-			bool isAndroid = Application.platform == RuntimePlatform.Android;
-			if (splashScrStat == (isAndroid ? 0 : 30) && !isCheckConnect)
+			if (splashScrStat == 30 && !isCheckConnect)
 			{
 				isCheckConnect = true;
 				if (Rms.loadRMSInt("serverchat") != -1)
@@ -44,33 +41,7 @@ namespace Game1
 					SoundMn.gI().loadSound(TileMap.mapID);
 				}
 				SoundMn.gI().getStrOption();
-				if (isAndroid)
-				{
-					ServerListScreen.GetServerList(ServerListScreen.linkDefault);
-				}
-				else if (Rms.loadRMSInt("svselect") == -1)
-				{
-					string[] array = Res.split(ServerListScreen.linkDefault.Trim(), ",", 0);
-					mResources.loadLanguague(sbyte.Parse(array[array.Length - 2]));
-					ServerListScreen.nameServer = new string[array.Length - 2];
-					ServerListScreen.address = new string[array.Length - 2];
-					ServerListScreen.port = new short[array.Length - 2];
-					ServerListScreen.language = new sbyte[array.Length - 2];
-					ServerListScreen.hasConnected = new bool[2];
-					for (int i = 0; i < array.Length - 2; i++)
-					{
-						string[] array2 = Res.split(array[i].Trim(), ":", 0);
-						ServerListScreen.nameServer[i] = array2[0];
-						ServerListScreen.address[i] = array2[1];
-						ServerListScreen.port[i] = short.Parse(array2[2]);
-						ServerListScreen.language[i] = sbyte.Parse(array2[3].Trim());
-					}
-					GameCanvas.serverScr.switchToMe();
-				}
-				else
-				{
-					ServerListScreen.LoadIP();
-				}
+				ServerListScreen.LoadIP();
 			}
 			splashScrStat++;
 			if (splashScrStat >= 150)
@@ -89,51 +60,18 @@ namespace Game1
 
 		public static void loadIP()
 		{
-			if (Rms.loadRMSInt("svselect") == -1)
-			{
-				int num = 0;
-				if (mResources.language > 0)
-				{
-					for (int i = 0; i < mResources.language; i++)
-					{
-						num += ServerListScreen.lengthServer[i];
-					}
-				}
-				if (ServerListScreen.serverPriority == -1)
-				{
-					ServerListScreen.ipSelect = num + Res.random(0, ServerListScreen.lengthServer[mResources.language]);
-				}
-				else
-				{
-					ServerListScreen.ipSelect = ServerListScreen.serverPriority;
-				}
-				Rms.saveRMSInt("svselect", ServerListScreen.ipSelect);
-				GameMidlet.IP = ServerListScreen.address[ServerListScreen.ipSelect];
-				GameMidlet.PORT = ServerListScreen.port[ServerListScreen.ipSelect];
-				mResources.loadLanguague(ServerListScreen.language[ServerListScreen.ipSelect]);
-				LoginScr.serverName = ServerListScreen.nameServer[ServerListScreen.ipSelect];
-				GameCanvas.connect();
-			}
-			else
-			{
-				ServerListScreen.ipSelect = Rms.loadRMSInt("svselect");
-				if (ServerListScreen.ipSelect > ServerListScreen.nameServer.Length - 1)
-				{
-					ServerListScreen.ipSelect = ServerListScreen.serverPriority;
-					Rms.saveRMSInt("svselect", ServerListScreen.ipSelect);
-				}
-				GameMidlet.IP = ServerListScreen.address[ServerListScreen.ipSelect];
-				GameMidlet.PORT = ServerListScreen.port[ServerListScreen.ipSelect];
-				mResources.loadLanguague(ServerListScreen.language[ServerListScreen.ipSelect]);
-				LoginScr.serverName = ServerListScreen.nameServer[ServerListScreen.ipSelect];
-				GameCanvas.connect();
-			}
+			ServerListScreen.ipSelect = 0;
+			GameMidlet.IP = ServerListScreen.ServerAddress;
+			GameMidlet.PORT = ServerListScreen.ServerPort;
+			GameMidlet.LANGUAGE = 0;
+			mResources.loadLanguague(0);
+			LoginScr.serverName = ServerListScreen.nameServer[0];
+			GameCanvas.connect();
 		}
 
 		public override void paint(mGraphics g)
 		{
-			bool isAndroid = Application.platform == RuntimePlatform.Android;
-			if (!isAndroid && ModFunc.imgLogoBig != null && splashScrStat < 30)
+			if (ModFunc.imgLogoBig != null && splashScrStat < 30)
 			{
 				g.setColor(0);
 				g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
@@ -151,7 +89,7 @@ namespace Game1
 				GameCanvas.paintShukiren(GameCanvas.hw, GameCanvas.h / 2 + 24, g);
 				mFont.tahoma_7b_white.drawString(g, mResources.downloading_data + nData * 100 / maxData + "%", GameCanvas.w / 2, GameCanvas.h / 2, 2);
 			}
-			else if (splashScrStat >= (isAndroid ? 0 : 30))
+			else if (splashScrStat >= 30)
 			{
 				g.setColor(0);
 				g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);

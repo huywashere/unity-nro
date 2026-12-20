@@ -13,6 +13,10 @@ namespace Game1
 
 		public static long timeNow = 0L;
 
+		private static long lastUpdateErrorLog;
+
+		private static long lastPaintErrorLog;
+
 		public static bool open3Hour;
 
 		public static bool lowGraphic = false;
@@ -755,8 +759,14 @@ namespace Game1
 					}
 				}
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				long now = mSystem.currentTimeMillis();
+				if (now - lastUpdateErrorLog >= 5000)
+				{
+					lastUpdateErrorLog = now;
+					Debug.LogException(ex);
+				}
 			}
 		}
 
@@ -795,6 +805,13 @@ namespace Game1
 			Session_ME2.gI().clearSendingMessage();
 			Session_ME.gI().close();
 			Session_ME2.gI().close();
+			if (currentScreen == SplashScr.instance)
+			{
+				serverScreen.showConnectionFailure();
+				startOKDlg(mResources.maychutathoacmatsong);
+				Controller.isDisconnected = false;
+				return;
+			}
 			if (Controller.isLoadingData)
 			{
 				instance.resetToLoginScrz();
@@ -822,32 +839,10 @@ namespace Game1
 
 		public void onConnectionFail()
 		{
-			if (currentScreen.Equals(SplashScr.instance))
+			if (currentScreen == SplashScr.instance)
 			{
-				if (ServerListScreen.hasConnected != null)
-				{
-					ServerListScreen.GetServerList(ServerListScreen.linkDefault);
-					if (!ServerListScreen.hasConnected[0])
-					{
-						ServerListScreen.hasConnected[0] = true;
-						ServerListScreen.ipSelect = 0;
-						GameMidlet.IP = ServerListScreen.address[ServerListScreen.ipSelect];
-						Rms.saveRMSInt("svselect", ServerListScreen.ipSelect);
-						connect();
-					}
-					else if (!ServerListScreen.hasConnected[2])
-					{
-						ServerListScreen.hasConnected[2] = true;
-						ServerListScreen.ipSelect = 2;
-						GameMidlet.IP = ServerListScreen.address[ServerListScreen.ipSelect];
-						Rms.saveRMSInt("svselect", ServerListScreen.ipSelect);
-						connect();
-					}
-					else
-					{
-						startOK(mResources.pls_restart_game_error, 8885, null);
-					}
-				}
+				serverScreen.showConnectionFailure();
+				startOKDlg(mResources.maychutathoacmatsong);
 				return;
 			}
 			Session_ME.gI().clearSendingMessage();
@@ -899,6 +894,8 @@ namespace Game1
 
 		public static void connect()
 		{
+			GameMidlet.IP = ServerListScreen.ServerAddress;
+			GameMidlet.PORT = ServerListScreen.ServerPort;
 			if (!Session_ME.gI().isConnected())
 			{
 				Session_ME.gI().connect(GameMidlet.IP, GameMidlet.PORT);
@@ -907,6 +904,7 @@ namespace Game1
 
 		public static void connect2()
 		{
+			GameMidlet.IP2 = ServerListScreen.ServerAddress;
 			if (!Session_ME2.gI().isConnected())
 			{
 				Res.outz("IP2= " + GameMidlet.IP2 + " PORT 2= " + GameMidlet.PORT2);
@@ -2410,8 +2408,14 @@ namespace Game1
 					g.setClip(0, 0, w, h);
 				}
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				long now = mSystem.currentTimeMillis();
+				if (now - lastPaintErrorLog >= 5000)
+				{
+					lastPaintErrorLog = now;
+					Debug.LogException(ex);
+				}
 			}
 		}
 

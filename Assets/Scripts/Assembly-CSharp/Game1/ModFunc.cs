@@ -451,6 +451,10 @@ namespace Game1
 			myVector.addElement(new Command("Luyện tập", 45));
 			myVector.addElement(new Command("Nhặt đồ", 89));
 			myVector.addElement(new Command("Đệ tử", 16));
+			if (Main.isPC)
+			{
+				myVector.addElement(new Command("Next Map", 883));
+			}
 			GameCanvas.menu.startAt(myVector, 4);
 		}
 
