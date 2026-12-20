@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Game1
 {
 	public class SplashScr : mScreen
@@ -25,7 +27,8 @@ namespace Game1
 		public override void update()
 		{
 			ServerListScreen.updateDeleteData();
-			if (splashScrStat == 30 && !isCheckConnect)
+			bool isAndroid = Application.platform == RuntimePlatform.Android;
+			if (splashScrStat == (isAndroid ? 0 : 30) && !isCheckConnect)
 			{
 				isCheckConnect = true;
 				if (Rms.loadRMSInt("serverchat") != -1)
@@ -41,7 +44,11 @@ namespace Game1
 					SoundMn.gI().loadSound(TileMap.mapID);
 				}
 				SoundMn.gI().getStrOption();
-				if (Rms.loadRMSInt("svselect") == -1)
+				if (isAndroid)
+				{
+					ServerListScreen.GetServerList(ServerListScreen.linkDefault);
+				}
+				else if (Rms.loadRMSInt("svselect") == -1)
 				{
 					string[] array = Res.split(ServerListScreen.linkDefault.Trim(), ",", 0);
 					mResources.loadLanguague(sbyte.Parse(array[array.Length - 2]));
@@ -125,7 +132,8 @@ namespace Game1
 
 		public override void paint(mGraphics g)
 		{
-			if (ModFunc.imgLogoBig != null && splashScrStat < 30)
+			bool isAndroid = Application.platform == RuntimePlatform.Android;
+			if (!isAndroid && ModFunc.imgLogoBig != null && splashScrStat < 30)
 			{
 				g.setColor(0);
 				g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
@@ -143,7 +151,7 @@ namespace Game1
 				GameCanvas.paintShukiren(GameCanvas.hw, GameCanvas.h / 2 + 24, g);
 				mFont.tahoma_7b_white.drawString(g, mResources.downloading_data + nData * 100 / maxData + "%", GameCanvas.w / 2, GameCanvas.h / 2, 2);
 			}
-			else if (splashScrStat >= 30)
+			else if (splashScrStat >= (isAndroid ? 0 : 30))
 			{
 				g.setColor(0);
 				g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);

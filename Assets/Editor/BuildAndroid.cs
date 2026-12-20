@@ -19,6 +19,9 @@ public static class BuildAndroid
         Directory.CreateDirectory(Path.GetDirectoryName(output));
         EditorUserBuildSettings.buildAppBundle = false;
         PlayerSettings.Android.useCustomKeystore = false;
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
 
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {

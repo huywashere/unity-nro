@@ -188,7 +188,9 @@ namespace Game1
 		{
 			if (!isRun)
 			{
-				Screen.orientation = ScreenOrientation.AutoRotation;
+				Screen.orientation = Application.platform == RuntimePlatform.Android
+					? ScreenOrientation.LandscapeLeft
+					: ScreenOrientation.AutoRotation;
 				Application.runInBackground = true;
 				base.useGUILayout = false;
 				isCompactDevice = detectCompactDevice();
