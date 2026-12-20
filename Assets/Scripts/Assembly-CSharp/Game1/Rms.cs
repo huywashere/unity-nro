@@ -196,7 +196,20 @@ namespace Game1
 			FileInfo[] files = new DirectoryInfo(GetiPhoneDocumentsPath() + "/").GetFiles();
 			for (int i = 0; i < files.Length; i++)
 			{
-				files[i].Delete();
+				// Unity keeps its Player.log open inside persistentDataPath on Windows.
+				// It is not RMS data, and trying to delete it aborts game startup.
+				if (files[i].Extension.Equals(".log", StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				try
+				{
+					files[i].Delete();
+				}
+				catch (IOException ex)
+				{
+					Debug.LogWarning("Cannot clear RMS file " + files[i].Name + ": " + ex.Message);
+				}
 			}
 		}
 
