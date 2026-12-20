@@ -757,7 +757,11 @@ namespace Game1
 			{
 				currentTField = null;
 			}
-			if (!(Thread.CurrentThread.Name == Main.mainThreadName) || currentTField == null)
+			if (currentTField == null
+#if !UNITY_WEBGL || UNITY_EDITOR
+				|| Thread.CurrentThread.Name != Main.mainThreadName
+#endif
+				)
 			{
 				return;
 			}

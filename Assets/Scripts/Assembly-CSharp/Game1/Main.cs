@@ -98,8 +98,11 @@ namespace Game1
 				Thread.CurrentThread.Name = "Main";
 			}
 			mainThreadName = Thread.CurrentThread.Name;
-			isPC = Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.IPhonePlayer;
-			isIPhone = (IphoneVersionApp = Application.platform == RuntimePlatform.IPhonePlayer || Application.platform == RuntimePlatform.Android);
+			// The browser uses the same touch controls and HUD as the Android build.
+			// Platform-specific APIs remain guarded below.
+			bool web = Application.platform == RuntimePlatform.WebGLPlayer;
+			isPC = !web && Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.IPhonePlayer;
+			isIPhone = (IphoneVersionApp = web || Application.platform == RuntimePlatform.IPhonePlayer || Application.platform == RuntimePlatform.Android);
 			if (isIPhone)
 			{
 				isPC = false;
@@ -123,7 +126,7 @@ namespace Game1
 			}
 			else if (isIPhone)
 			{
-				Screen.fullScreen = true;
+				if (!web) Screen.fullScreen = true;
 				GameCanvas.isTouch = true;
 			}
 			ModFunc.GI().LoadGame();
@@ -188,9 +191,10 @@ namespace Game1
 		{
 			if (!isRun)
 			{
-				Screen.orientation = Application.platform == RuntimePlatform.Android
-					? ScreenOrientation.LandscapeLeft
-					: ScreenOrientation.AutoRotation;
+				if (Application.platform != RuntimePlatform.WebGLPlayer)
+					Screen.orientation = Application.platform == RuntimePlatform.Android
+						? ScreenOrientation.LandscapeLeft
+						: ScreenOrientation.AutoRotation;
 				Application.runInBackground = true;
 				base.useGUILayout = false;
 				isCompactDevice = detectCompactDevice();
@@ -200,7 +204,11 @@ namespace Game1
 				}
 				isRun = true;
 				ScaleGUI.initScaleGUI();
-				if (isPC)
+				if (Application.platform == RuntimePlatform.WebGLPlayer)
+				{
+					IMEI = SystemInfo.deviceUniqueIdentifier;
+				}
+				else if (isPC)
 				{
 					IMEI = SystemInfo.deviceUniqueIdentifier;
 				}
@@ -212,7 +220,7 @@ namespace Game1
 				{
 					Screen.fullScreen = false;
 				}
-				if (isIPhone && !isPC)
+				if (isIPhone && !isPC && Application.platform != RuntimePlatform.WebGLPlayer)
 				{
 					Screen.fullScreen = true;
 				}
@@ -428,6 +436,12 @@ namespace Game1
 
 		public static void exit()
 		{
+			if (Application.platform == RuntimePlatform.WebGLPlayer)
+			{
+				Session_ME.gI().close();
+				Session_ME2.gI().close();
+				return;
+			}
 			if (isPC)
 			{
 				main.OnApplicationQuit();

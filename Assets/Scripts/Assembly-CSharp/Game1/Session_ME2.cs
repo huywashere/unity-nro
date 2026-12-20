@@ -119,7 +119,7 @@ namespace Game1
 				}
 			}
 
-			private void getKey(Message message)
+			internal void getKey(Message message)
 			{
 				try
 				{
@@ -228,6 +228,9 @@ namespace Game1
 		public static bool isMainSession = true;
 
 		private static TcpClient sc;
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private static WebGLGameTransport webTransport;
+#endif
 
 		public static bool connected;
 
@@ -283,11 +286,15 @@ namespace Game1
 
 		public bool isConnected()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			return connected && webTransport != null && webTransport.State == 1;
+#else
 			if (connected && sc != null)
 			{
 				return dis != null;
 			}
 			return false;
+#endif
 		}
 
 		public void setHandler(IMessageHandler msgHandler)
@@ -305,8 +312,21 @@ namespace Game1
 				getKeyComplete = false;
 				close();
 				Debug.Log("host: " + host + ":" + port);
+#if UNITY_WEBGL && !UNITY_EDITOR
+				isCancel = false;
+				connecting = true;
+				webTransport = new WebGLGameTransport();
+				try { webTransport.Open(); }
+				catch (Exception ex)
+				{
+					Debug.LogException(ex);
+					cleanNetwork();
+					if (messageHandler != null) messageHandler.onConnectionFail(isMainSession);
+				}
+#else
 				initThread = new Thread(NetworkInit);
 				initThread.Start();
+#endif
 			}
 		}
 
@@ -361,6 +381,9 @@ namespace Game1
 			sbyte[] data = m.getData();
 			try
 			{
+#if UNITY_WEBGL && !UNITY_EDITOR
+				dos = new BinaryWriter(new MemoryStream(), new UTF8Encoding());
+#endif
 				if (getKeyComplete)
 				{
 					sbyte value = writeKey(m.command);
@@ -410,6 +433,11 @@ namespace Game1
 					sendByteCount += 5;
 				}
 				dos.Flush();
+#if UNITY_WEBGL && !UNITY_EDITOR
+				webTransport.Send(((MemoryStream)dos.BaseStream).ToArray());
+				dos.Dispose();
+				dos = null;
+#endif
 			}
 			catch (Exception ex)
 			{
@@ -439,6 +467,9 @@ namespace Game1
 
 		public static void onRecieveMsg(Message msg)
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			messageHandler.onMessage(msg);
+#else
 			if (Thread.CurrentThread.Name == Main.mainThreadName)
 			{
 				messageHandler.onMessage(msg);
@@ -447,10 +478,14 @@ namespace Game1
 			{
 				recieveMsg.addElement(msg);
 			}
+#endif
 		}
 
 		public static void update()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			PumpWebGL();
+#endif
 			while (recieveMsg.size() > 0)
 			{
 				Message message = (Message)recieveMsg.elementAt(0);
@@ -469,6 +504,60 @@ namespace Game1
 			}
 		}
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private static void PumpWebGL()
+		{
+			if (webTransport == null) return;
+			try
+			{
+				var state = webTransport.State;
+				if (state == 1 && connecting)
+				{
+					connected = true;
+					connecting = false;
+					timeConnected = currentTimeMillis();
+					messageHandler.onConnectOK(isMainSession);
+					doSendMessage(new Message(-27));
+					key = null;
+				}
+				if (state == 2 || state == -1)
+				{
+					var wasConnected = connected;
+					cleanNetwork();
+					if (messageHandler != null)
+					{
+						if (wasConnected) messageHandler.onDisconnected(isMainSession);
+						else messageHandler.onConnectionFail(isMainSession);
+					}
+					return;
+				}
+				if (!connected) return;
+				webTransport.Poll();
+				Message message;
+				var processed = 0;
+				while (processed++ < 256 && webTransport.TryRead(key, getKeyComplete, ref curR, out message))
+				{
+					if (message.command == -27) new MessageCollector().getKey(message);
+					else onRecieveMsg(message);
+				}
+				if (getKeyComplete)
+				{
+					while (sender.sendingMessage.Count > 0)
+					{
+						doSendMessage(sender.sendingMessage[0]);
+						sender.sendingMessage.RemoveAt(0);
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Debug.LogException(ex);
+				cleanNetwork();
+				if (messageHandler != null) messageHandler.onDisconnected(isMainSession);
+			}
+		}
+#endif
+
 		public void close()
 		{
 			cleanNetwork();
@@ -476,6 +565,13 @@ namespace Game1
 
 		private static void cleanNetwork()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			if (webTransport != null)
+			{
+				webTransport.Close();
+				webTransport = null;
+			}
+#endif
 			key = null;
 			curR = 0;
 			curW = 0;

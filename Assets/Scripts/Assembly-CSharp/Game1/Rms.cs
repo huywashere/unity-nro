@@ -15,6 +15,9 @@ namespace Game1
 
 		public static void saveRMS(string filename, sbyte[] data)
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			__saveRMS(filename, data);
+#else
 			if (Thread.CurrentThread.Name == Main.mainThreadName)
 			{
 				__saveRMS(filename, data);
@@ -23,15 +26,20 @@ namespace Game1
 			{
 				_saveRMS(filename, data);
 			}
+#endif
 		}
 
 		public static sbyte[] loadRMS(string filename)
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			return __loadRMS(filename);
+#else
 			if (Thread.CurrentThread.Name == Main.mainThreadName)
 			{
 				return __loadRMS(filename);
 			}
 			return _loadRMS(filename);
+#endif
 		}
 
 		public static string loadRMSString(string fileName)
