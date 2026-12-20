@@ -517,7 +517,7 @@ namespace Game1
 				InitMusic();
 				loadedMusic = true;
 			}
-			Time.timeScale = 0.8f;
+			Time.timeScale = 1f;
 			isfpscao = 60;
 			listSkillsAuto.Clear();
 			listItemAuto.Clear();
