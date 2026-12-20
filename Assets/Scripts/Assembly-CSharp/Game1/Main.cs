@@ -49,10 +49,6 @@ namespace Game1
 
 		public const sbyte IP_JB = 3;
 
-		private int updateCount;
-
-		private int paintCount;
-
 		private int count;
 
 		private int fps;
@@ -83,8 +79,6 @@ namespace Game1
 
 		private Vector2 lastMousePos;
 
-		public static int a = 1;
-
 		public static bool isCompactDevice = true;
 
 		private void Start()
@@ -93,7 +87,7 @@ namespace Game1
 			{
 				return;
 			}
-			if (Thread.CurrentThread.Name != "Main")
+			if (Thread.CurrentThread.Name == null)
 			{
 				Thread.CurrentThread.Name = "Main";
 			}
@@ -102,6 +96,10 @@ namespace Game1
 			// Platform-specific APIs remain guarded below.
 			bool web = Application.platform == RuntimePlatform.WebGLPlayer;
 			isPC = !web && Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.IPhonePlayer;
+			if (Application.platform == RuntimePlatform.Android)
+			{
+				Screen.orientation = ScreenOrientation.LandscapeRight;
+			}
 			isIPhone = (IphoneVersionApp = web || Application.platform == RuntimePlatform.IPhonePlayer || Application.platform == RuntimePlatform.Android);
 			if (isIPhone)
 			{
@@ -171,15 +169,12 @@ namespace Game1
 			}
 			fps++;
 			checkInput();
-			Session_ME.update();
-			Session_ME2.update();
-			if (Event.current.type.Equals(EventType.Repaint) && paintCount <= updateCount)
+			if (Event.current.type == EventType.Repaint)
 			{
 				if (GameMidlet.gameCanvas != null)
 				{
 					GameMidlet.gameCanvas.paint(g);
 				}
-				paintCount++;
 				if (g != null)
 				{
 					g.reset();
@@ -187,14 +182,24 @@ namespace Game1
 			}
 		}
 
+		private void Update()
+		{
+			if (count < 10)
+			{
+				return;
+			}
+			Session_ME.update();
+			Session_ME2.update();
+		}
+
 		public void setsizeChange()
 		{
 			if (!isRun)
 			{
-				if (Application.platform != RuntimePlatform.WebGLPlayer)
-					Screen.orientation = Application.platform == RuntimePlatform.Android
-						? ScreenOrientation.LandscapeLeft
-						: ScreenOrientation.AutoRotation;
+				if (Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.WebGLPlayer)
+				{
+					Screen.orientation = ScreenOrientation.AutoRotation;
+				}
 				Application.runInBackground = true;
 				base.useGUILayout = false;
 				isCompactDevice = detectCompactDevice();
@@ -301,6 +306,10 @@ namespace Game1
 		private void FixedUpdate()
 		{
 			Rms.update();
+			if (Application.platform == RuntimePlatform.Android && !isRun && Screen.width < Screen.height)
+			{
+				return;
+			}
 			count++;
 			if (count >= 10)
 			{
@@ -316,7 +325,6 @@ namespace Game1
 				}
 				up++;
 				setsizeChange();
-				updateCount++;
 				ipKeyboard.update();
 				if (GameMidlet.gameCanvas != null)
 				{
@@ -328,10 +336,6 @@ namespace Game1
 				if (f > 8)
 				{
 					f = 0;
-				}
-				if (!isPC)
-				{
-					_ = 1 / a;
 				}
 			}
 		}
@@ -448,7 +452,7 @@ namespace Game1
 			}
 			else
 			{
-				a = 0;
+				Application.Quit();
 			}
 		}
 
