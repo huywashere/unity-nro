@@ -8,6 +8,13 @@ namespace Game1
 {
 	public class GameScr : mScreen, IChatable
 	{
+#if UNITY_WEBGL && !UNITY_EDITOR
+		// The server can spawn a character at x=10. A camera starting at x=24
+		// clips that character completely until the player changes maps.
+		private const int MinCameraX = 0;
+#else
+		private const int MinCameraX = 24;
+#endif
 		public bool isWaitingDoubleClick;
 
 		public long timeStartDblClick;
@@ -1591,9 +1598,9 @@ namespace Game1
 				cmy = (cmtoY = cy - gH23);
 			}
 			firstY = cmy;
-			if (cmx < 24)
+			if (cmx < MinCameraX)
 			{
-				cmx = (cmtoX = 24);
+				cmx = (cmtoX = MinCameraX);
 			}
 			if (cmx > cmxLim)
 			{
@@ -1786,9 +1793,9 @@ namespace Game1
 				cmdy += cmvy;
 				cmy += cmdy >> 4;
 				cmdy &= 15;
-				if (cmx < 24)
+				if (cmx < MinCameraX)
 				{
-					cmx = 24;
+					cmx = MinCameraX;
 				}
 				if (cmx > cmxLim)
 				{
