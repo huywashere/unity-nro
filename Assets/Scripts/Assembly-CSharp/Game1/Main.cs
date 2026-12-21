@@ -53,6 +53,8 @@ namespace Game1
 
 		private int fps;
 
+		private int webDebugTick;
+
 		private int max;
 
 		private int up;
@@ -190,6 +192,17 @@ namespace Game1
 			}
 			Session_ME.update();
 			Session_ME2.update();
+#if UNITY_WEBGL && !UNITY_EDITOR
+			if (++webDebugTick >= 300)
+			{
+				webDebugTick = 0;
+				if (GameCanvas.currentScreen is GameScr)
+				{
+					var player = Char.myCharz();
+					Debug.LogWarning("NRO map state id=" + TileMap.mapID + " char=" + player.cx + "," + player.cy + " camera=" + GameScr.cmx + "," + GameScr.cmy + " loading=" + Char.isLoadingMap + " tile=" + TileMap.tmw + "x" + TileMap.tmh);
+				}
+			}
+#endif
 		}
 
 		public void setsizeChange()
