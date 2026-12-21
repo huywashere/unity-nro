@@ -23,7 +23,7 @@ namespace Game1
 		public Message(sbyte command, sbyte[] data)
 		{
 			this.command = command;
-			dis = new myReader(data);
+			dis = new myReader(data, command);
 		}
 
 		public sbyte[] getData()

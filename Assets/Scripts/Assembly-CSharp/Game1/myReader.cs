@@ -12,9 +12,14 @@ namespace Game1
 
 		private int posMark;
 
-		public myReader(sbyte[] data)
+		private bool eofReported;
+
+		private sbyte packetCommand;
+
+		public myReader(sbyte[] data, sbyte packetCommand = 0)
 		{
 			buffer = data;
+			this.packetCommand = packetCommand;
 		}
 
 		public sbyte readSByte()
@@ -24,7 +29,11 @@ namespace Game1
 			// turn an EOF read into an unrecoverable WebAssembly bounds trap.
 			if (buffer == null || posRead < 0 || posRead >= buffer.Length)
 			{
-				Debug.LogWarning("NRO packet EOF at " + posRead + "/" + (buffer == null ? 0 : buffer.Length));
+				if (!eofReported)
+				{
+					eofReported = true;
+					Debug.LogWarning("NRO packet " + packetCommand + " EOF at " + posRead + "/" + (buffer == null ? 0 : buffer.Length));
+				}
 				return 0;
 			}
 #endif

@@ -76,9 +76,12 @@ class UnityHandler(SimpleHTTPRequestHandler):
         return super().guess_type(path)
 
     def end_headers(self):
-        if self.path.split("?", 1)[0].endswith(".gz"):
+        path = self.path.split("?", 1)[0]
+        if path.endswith(".gz"):
             self.send_header("Content-Encoding", "gzip")
-        self.send_header("Cache-Control", "no-store")
+        # Revalidate build files on each visit; unchanged files return 304 and
+        # the browser reuses its local copy. HTML stays fresh while testing.
+        self.send_header("Cache-Control", "no-store" if path.endswith("/") or path.endswith(".html") else "private, no-cache")
         super().end_headers()
 
 
