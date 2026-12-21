@@ -2,10 +2,70 @@
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from datetime import datetime, timezone
+import select
+import socket
 import sys
 
 
 class UnityHandler(SimpleHTTPRequestHandler):
+    def do_POST(self):
+        if self.path != "/debug-log":
+            self.send_error(404)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.send_error(400)
+            return
+        if length <= 0 or length > 65536:
+            self.send_error(413)
+            return
+        message = self.rfile.read(length).decode("utf-8", errors="replace")
+        with (Path(self.directory) / "debug.log").open("a", encoding="utf-8") as log:
+            log.write(datetime.now(timezone.utc).isoformat() + " " + message + "\n")
+        self.send_response(204)
+        self.end_headers()
+
+    def do_GET(self):
+        if self.path.split("?", 1)[0] == "/game-ws/":
+            self.proxy_game_websocket()
+            return
+        super().do_GET()
+
+    def proxy_game_websocket(self):
+        if self.headers.get("Upgrade", "").lower() != "websocket":
+            self.send_error(400, "WebSocket upgrade required")
+            return
+        try:
+            upstream = socket.create_connection(("127.0.0.1", 8765), timeout=5)
+        except OSError:
+            self.send_error(502, "Local game bridge unavailable")
+            return
+
+        self.close_connection = True
+        try:
+            # Forward the browser handshake to the existing bridge. Preserve
+            # Origin and WebSocket headers, but use the bridge's listening Host.
+            request = ["GET /game-ws/ HTTP/1.1", "Host: 127.0.0.1:8765"]
+            request.extend(f"{name}: {value}" for name, value in self.headers.items()
+                           if name.lower() != "host")
+            upstream.sendall(("\r\n".join(request) + "\r\n\r\n").encode("latin-1"))
+            self.log_message("WebSocket tunnel opened for %s", self.headers.get("Origin"))
+            upstream.settimeout(None)
+            while True:
+                readable, _, _ = select.select((self.connection, upstream), (), ())
+                for source in readable:
+                    data = source.recv(65536)
+                    if not data:
+                        return
+                    target = upstream if source is self.connection else self.connection
+                    target.sendall(data)
+        except (ConnectionError, OSError):
+            pass
+        finally:
+            upstream.close()
+
     def guess_type(self, path):
         if path.endswith(".wasm.gz"):
             return "application/wasm"

@@ -7,6 +7,16 @@ public static class BuildWebGLTouch
 {
     public static void Build()
     {
+        BuildAt("Builds/WebGLTouch", BuildOptions.None);
+    }
+
+    public static void BuildDebug()
+    {
+        BuildAt("Builds/WebGLTouchDebug", BuildOptions.Development | BuildOptions.AllowDebugging);
+    }
+
+    private static void BuildAt(string outputPath, BuildOptions buildOptions)
+    {
         var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled)
             .Select(scene => scene.path).ToArray();
         if (scenes.Length == 0) throw new InvalidOperationException("No enabled Unity scenes");
@@ -14,9 +24,9 @@ public static class BuildWebGLTouch
         var options = new BuildPlayerOptions
         {
             scenes = scenes,
-            locationPathName = "Builds/WebGLTouch",
+            locationPathName = outputPath,
             target = BuildTarget.WebGL,
-            options = BuildOptions.None
+            options = buildOptions
         };
         var report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded)

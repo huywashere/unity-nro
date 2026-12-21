@@ -4763,8 +4763,12 @@ namespace Game1
 						_ = waypoint.minX;
 					}
 				}
+				// Avoid a full unload and GC while decoding a map packet on WebGL.
+#if !UNITY_WEBGL || UNITY_EDITOR
 				Resources.UnloadUnusedAssets();
 				GC.Collect();
+#endif
+				Debug.LogWarning("NRO map packet: mobs, remaining=" + msg.reader().available());
 				num = msg.reader().readByte();
 				Mob.newMob.removeAllElements();
 				for (sbyte b = 0; b < num; b++)
@@ -4834,10 +4838,12 @@ namespace Game1
 					Char.myCharz().mobMe.y = Char.myCharz().cy - 40;
 					GameScr.vMob.addElement(Char.myCharz().mobMe);
 				}
+				Debug.LogWarning("NRO map packet: after mobs, remaining=" + msg.reader().available());
 				num = msg.reader().readByte();
 				for (byte b2 = 0; b2 < num; b2++)
 				{
 				}
+				Debug.LogWarning("NRO map packet: NPCs, remaining=" + msg.reader().available());
 				num = msg.reader().readByte();
 				for (int j = 0; j < num; j++)
 				{
@@ -4861,6 +4867,7 @@ namespace Game1
 						}
 					}
 				}
+				Debug.LogWarning("NRO map packet: items, remaining=" + msg.reader().available());
 				num = msg.reader().readByte();
 				string empty = string.Empty;
 				empty = empty + "item: " + num;
@@ -5038,12 +5045,15 @@ namespace Game1
 				sbyte teleport = msg.reader().readByte();
 				loadCurrMap(teleport);
 				Char.isLoadingMap = false;
+#if !UNITY_WEBGL || UNITY_EDITOR
 				Resources.UnloadUnusedAssets();
 				GC.Collect();
+#endif
 				ModFunc.GI().canUpdate = true;
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				Debug.LogError("NRO map decode failed, remaining=" + msg.reader().available() + " error=" + ex);
 				AutoXmap.FixBlackScreen();
 			}
 		}
