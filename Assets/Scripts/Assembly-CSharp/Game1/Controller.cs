@@ -2411,6 +2411,12 @@ namespace Game1
 						Res.outz("numC=" + num71);
 						for (int num72 = 0; num72 < num71; num72++)
 						{
+							// Some servers omit empty trailing bag slots even though the
+							// preceding count includes them. Stop at packet EOF.
+							if (msg.reader().available() < 2)
+							{
+								break;
+							}
 							short num73 = msg.reader().readShort();
 							if (num73 == -1)
 							{
