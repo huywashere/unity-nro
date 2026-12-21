@@ -41,7 +41,9 @@ namespace Game1.Mod.XMAP
 			{
 				return;
 			}
-			if (GameScr.hpPotion >= 1 && (@char.cHP <= @char.cHPFull * PickMob.HpBuff / 100 || @char.cMP <= @char.cMPFull * PickMob.MpBuff / 100))
+			bool lowHp = PickMob.HpBuff > 0 && @char.cHP <= @char.cHPFull * PickMob.HpBuff / 100;
+			bool lowMp = PickMob.MpBuff > 0 && @char.cMP <= @char.cMPFull * PickMob.MpBuff / 100;
+			if (GameScr.hpPotion >= 1 && (lowHp || lowMp))
 			{
 				GameScr.gI().doUseHP();
 			}
