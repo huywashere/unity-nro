@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using UnityEngine;
 
 namespace Game1
 {
@@ -18,7 +19,16 @@ namespace Game1
 
 		public sbyte readSByte()
 		{
-			if (posRead < buffer.Length)
+#if UNITY_WEBGL && !UNITY_EDITOR
+			// Some map packets omit optional trailing fields. Do not let IL2CPP
+			// turn an EOF read into an unrecoverable WebAssembly bounds trap.
+			if (buffer == null || posRead < 0 || posRead >= buffer.Length)
+			{
+				Debug.LogWarning("NRO packet EOF at " + posRead + "/" + (buffer == null ? 0 : buffer.Length));
+				return 0;
+			}
+#endif
+			if (buffer != null && posRead >= 0 && posRead < buffer.Length)
 			{
 				return buffer[posRead++];
 			}
