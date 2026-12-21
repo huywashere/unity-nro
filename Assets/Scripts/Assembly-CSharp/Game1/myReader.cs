@@ -34,14 +34,14 @@ namespace Game1
 					eofReported = true;
 					Debug.LogWarning("NRO packet " + packetCommand + " EOF at " + posRead + "/" + (buffer == null ? 0 : buffer.Length));
 				}
-				return 0;
+				throw new System.IO.EndOfStreamException("NRO packet " + packetCommand + " ended at " + posRead);
 			}
 #endif
 			if (buffer != null && posRead >= 0 && posRead < buffer.Length)
 			{
 				return buffer[posRead++];
 			}
-			posRead = buffer.Length;
+			posRead = buffer == null ? 0 : buffer.Length;
 			throw new Exception(" loi doc sbyte eof ");
 		}
 
@@ -73,8 +73,7 @@ namespace Game1
 				num <<= 8;
 				short num2 = num;
 				short num3 = 255;
-				sbyte[] array = buffer;
-				num = (short)(num2 | (num3 & array[posRead++]));
+				num = (short)(num2 | (num3 & readUnsignedByte()));
 			}
 			return num;
 		}
@@ -87,8 +86,7 @@ namespace Game1
 				num <<= 8;
 				ushort num2 = num;
 				ushort num3 = 255;
-				sbyte[] array = buffer;
-				num = (ushort)(num2 | (num3 & array[posRead++]));
+				num = (ushort)(num2 | (num3 & readUnsignedByte()));
 			}
 			return num;
 		}
@@ -101,8 +99,7 @@ namespace Game1
 				num <<= 8;
 				int num2 = num;
 				int num3 = 255;
-				sbyte[] array = buffer;
-				num = num2 | (num3 & array[posRead++]);
+				num = num2 | (num3 & readUnsignedByte());
 			}
 			return num;
 		}
@@ -115,8 +112,7 @@ namespace Game1
 				num <<= 8;
 				long num2 = num;
 				long num3 = 255L;
-				sbyte[] array = buffer;
-				num = num2 | (num3 & array[posRead++]);
+				num = num2 | (num3 & readUnsignedByte());
 			}
 			return num;
 		}
@@ -134,6 +130,10 @@ namespace Game1
 		public string readStringUTF()
 		{
 			short num = readShort();
+			if (num < 0 || num > available())
+			{
+				throw new System.IO.InvalidDataException("Invalid UTF length: " + num);
+			}
 			byte[] array = new byte[num];
 			for (int i = 0; i < num; i++)
 			{
@@ -153,14 +153,14 @@ namespace Game1
 			{
 				return 0;
 			}
+			if (data.Length > available())
+			{
+				throw new System.IO.EndOfStreamException("Not enough bytes for array");
+			}
 			int num = 0;
 			for (int i = 0; i < data.Length; i++)
 			{
 				data[i] = readSByte();
-				if (posRead > buffer.Length)
-				{
-					return -1;
-				}
 				num++;
 			}
 			return num;
@@ -179,7 +179,7 @@ namespace Game1
 
 		public int available()
 		{
-			return buffer.Length - posRead;
+			return buffer == null ? 0 : System.Math.Max(0, buffer.Length - posRead);
 		}
 
 		public static byte convertSbyteToByte(sbyte var)
@@ -202,13 +202,13 @@ namespace Game1
 			{
 				return;
 			}
+			if (arg1 < 0 || arg2 < 0 || arg1 > data.Length || arg2 > data.Length - arg1 || arg2 > available())
+			{
+				throw new System.IO.EndOfStreamException("Invalid array read range");
+			}
 			for (int i = 0; i < arg2; i++)
 			{
 				data[i + arg1] = readSByte();
-				if (posRead > buffer.Length)
-				{
-					break;
-				}
 			}
 		}
 	}

@@ -202,7 +202,9 @@ namespace Game1
 				if (!Main.isPC)
 				{
 					ipKeyboard.openKeyBoard(strChat, ipKeyboard.TEXT, string.Empty, cmdChat);
+#if !UNITY_WEBGL || UNITY_EDITOR
 					tfChat.setFocusWithKb(isFocus: true);
+#endif
 				}
 			}
 			tfChat.setText(string.Empty);
@@ -212,7 +214,9 @@ namespace Game1
 
 		public void startChat2(IChatable parentScreen, string to)
 		{
+#if !UNITY_WEBGL || UNITY_EDITOR
 			tfChat.setFocusWithKb(isFocus: true);
+#endif
 			this.to = to;
 			this.parentScreen = parentScreen;
 			if (Main.isWindowsPhone)
@@ -229,7 +233,9 @@ namespace Game1
 				if (!Main.isPC)
 				{
 					ipKeyboard.openKeyBoard(strChat, ipKeyboard.TEXT, string.Empty, cmdChat2);
+#if !UNITY_WEBGL || UNITY_EDITOR
 					tfChat.setFocusWithKb(isFocus: true);
+#endif
 				}
 			}
 			tfChat.setText(string.Empty);

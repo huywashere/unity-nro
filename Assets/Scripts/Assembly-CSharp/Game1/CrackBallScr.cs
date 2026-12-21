@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Threading;
+using UnityEngine;
 
 namespace Game1
 {
@@ -774,8 +776,54 @@ namespace Game1
 
 		public void startAutoCrackBall()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			WebGLRoutine.Run(AutoCrackBallWebGL());
+#else
 			new Thread(AutoCrackBall).Start();
+#endif
 		}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private IEnumerator AutoCrackBallWebGL()
+		{
+			int num = 0;
+			bool flag = false;
+			while (isAutoCrackBall && GameCanvas.currentScreen == instance)
+			{
+				indexSkillSelect = 2;
+				while (isAutoCrackBall && num < 7 && step != 5)
+				{
+					doClickBall(num);
+					num++;
+					yield return new WaitForSecondsRealtime(0.3f);
+				}
+				if (!isAutoCrackBall) yield break;
+				if (num == 7)
+				{
+					yield return new WaitForSecondsRealtime(0.8f);
+					gI().useSkillCrackBall();
+					yield return new WaitForSecondsRealtime(4f);
+					if (isCallStop)
+					{
+						stopAutoCrackBall();
+						yield break;
+					}
+					if (step == 5)
+					{
+						gI().useSkillCrackBall();
+						num = 0;
+					}
+					yield return new WaitForSecondsRealtime(1f);
+				}
+				if (step == 5 && num == 0 && !flag)
+				{
+					flag = true;
+					gI().useSkillCrackBall();
+				}
+				yield return new WaitForSecondsRealtime(0.1f);
+			}
+		}
+#endif
 
 		public void stopAutoCrackBall()
 		{

@@ -15,6 +15,11 @@ public static class BuildWebGLTouch
         BuildAt("Builds/WebGLTouchDebug", BuildOptions.Development | BuildOptions.AllowDebugging);
     }
 
+    public static void BuildMobileInput()
+    {
+        BuildAt("Builds/WebGLTouchMobileInput", BuildOptions.Development | BuildOptions.AllowDebugging);
+    }
+
     private static void BuildAt(string outputPath, BuildOptions buildOptions)
     {
         var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled)

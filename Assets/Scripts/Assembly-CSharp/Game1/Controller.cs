@@ -3317,6 +3317,9 @@ namespace Game1
 					{
 						Npc.clearEffTask();
 					}
+					// The server normally sends only the two-byte task count here.
+					// Read coordinate hints only when that optional extension exists.
+					if (msg.reader().available() >= 4)
 					try
 					{
 						short x_hint = msg.reader().readShort();

@@ -116,6 +116,10 @@ namespace Game1
 
 		public static bool startAutoItem = false;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private long nextAutoItemStart;
+#endif
+
 		private long lastAutoChat;
 
 		private long lastAutoChatTG;
@@ -733,7 +737,18 @@ namespace Game1
 			{
 				if (!startAutoItem)
 				{
+#if UNITY_WEBGL && !UNITY_EDITOR
+					long now = mSystem.currentTimeMillis();
+					if (nextAutoItemStart == 0)
+						nextAutoItemStart = now + 200;
+					else if (now >= nextAutoItemStart)
+					{
+						startAutoItem = true;
+						nextAutoItemStart = 0;
+					}
+#else
 					System.Threading.Tasks.Task.Delay(200).ContinueWith((System.Threading.Tasks.Task t) => startAutoItem = true);
+#endif
 				}
 				return;
 			}
@@ -826,6 +841,83 @@ namespace Game1
 			}
 		}
 
+		public void StartAutoPhaLe()
+		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			WebGLRoutine.Run(AutoPhaLeWebGL());
+#else
+			new Thread(AutoPhaLe).Start();
+#endif
+		}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private IEnumerator AutoPhaLeWebGL()
+		{
+			while (isAutoPhaLe)
+			{
+				if (TileMap.mapID != 5)
+				{
+					GameScr.info1.addInfo("Cần đến Đảo Kame để sử dụng Tự động Pha lê hóa", 0);
+					break;
+				}
+				if (currPhale >= maxPhale && itemPhale != null && currPhale >= 0 && maxPhale > 0)
+				{
+					Sound.start(1f, Sound.l1);
+					GameScr.info1.addInfo("Đã đạt đến số sao yêu cầu", 0);
+					maxPhale = -1;
+					itemPhale = null;
+				}
+				if (Char.myCharz().xu > 10000000000L)
+				{
+					GotoNpc(21);
+					if (itemPhale != null && maxPhale > 0)
+					{
+						while (isAutoPhaLe && !GameCanvas.menu.showMenu)
+						{
+							Service.gI().combine(1, GameCanvas.panel.vItemCombine);
+							yield return new WaitForSecondsRealtime(0.1f);
+						}
+						if (!isAutoPhaLe) yield break;
+						Service.gI().confirmMenu(21, 0);
+						GameCanvas.menu.doCloseMenu();
+						GameCanvas.panel.currItem = null;
+						GameCanvas.panel.chatTField.isShow = false;
+					}
+				}
+				else if (itemPhale != null)
+				{
+					yield return BanVangWebGL();
+				}
+				// Always yield, including when xu is too low to start an upgrade.
+				yield return new WaitForSecondsRealtime(0.5f);
+			}
+		}
+
+		private IEnumerator BanVangWebGL()
+		{
+			if (TileMap.mapID != 5)
+			{
+				GameScr.info1.addInfo("Cần đến Đảo Kame để Tự động bán vàng", 0);
+				yield break;
+			}
+			while (isAutoPhaLe && Char.myCharz().xu <= 60000000000L)
+			{
+				int index = FindItemIndex(457);
+				if (index == -1)
+				{
+					GameScr.info1.addInfo("Không tìm thấy thỏi vàng", 0);
+					isAutoPhaLe = false;
+					GameScr.info1.addInfo("Vàng không đủ, đã tắt Tự động Pha lê hóa", 0);
+					yield break;
+				}
+				Service.gI().useItem(0, 1, (sbyte)index, -1);
+				GameScr.info1.addInfo("Đang bán thỏi vàng", 0);
+				yield return new WaitForSecondsRealtime(0.5f);
+			}
+			GameScr.info1.addInfo("Đã bán xong", 0);
+		}
+#endif
+
 		private void BanVang()
 		{
 			if (TileMap.mapID != 5)
@@ -882,6 +974,28 @@ namespace Game1
 			Thread.Sleep(2000);
 			isCollectAll = false;
 		}
+
+		public void StartCollectAllThuongDe()
+		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			WebGLRoutine.Run(CollectAllThuongDeWebGL());
+#else
+			new Thread(CollectAllThuongDe).Start();
+#endif
+		}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private IEnumerator CollectAllThuongDeWebGL()
+		{
+			isCollectAll = true;
+			Service.gI().openMenu(19);
+			Service.gI().confirmMenu(19, 2);
+			Service.gI().confirmMenu(19, 1);
+			Service.gI().buyItem(2, 0, 0);
+			yield return new WaitForSecondsRealtime(2f);
+			isCollectAll = false;
+		}
+#endif
 
 		private void OpenMenuThuongDe()
 		{
@@ -1699,7 +1813,11 @@ namespace Game1
 					if (Char.myCharz().cHP <= 0 || Char.myCharz().statusMe == 14)
 					{
 						Service.gI().returnTownFromDead();
+#if UNITY_WEBGL && !UNITY_EDITOR
+						WebGLRoutine.Run(PickMob.GoBackWebGL());
+#else
 						new Thread(PickMob.GoBack).Start();
+#endif
 					}
 				}
 				GameScr.info1.addInfo("Goback tọa độ " + (PickMob.isGoBack ? "[Bật]" : "[Tắt]"), 0);
@@ -1807,6 +1925,9 @@ namespace Game1
 
 		public void AutoBuyItem(int num, Item itemBuy)
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			WebGLRoutine.Run(AutoBuyItemWebGL(num, itemBuy));
+#else
 			new Thread((ThreadStart)delegate
 			{
 				for (int i = 0; i < num; i++)
@@ -1816,7 +1937,20 @@ namespace Game1
 				}
 				GameScr.info1.addInfo("Đã mua xong " + num + " " + itemBuy.template.name, 0);
 			}).Start();
+#endif
 		}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private IEnumerator AutoBuyItemWebGL(int num, Item itemBuy)
+		{
+			for (int i = 0; i < num; i++)
+			{
+				Service.gI().buyItem(3, itemBuy.template.id, 0);
+				yield return new WaitForSecondsRealtime(0.2f);
+			}
+			GameScr.info1.addInfo("Đã mua xong " + num + " " + itemBuy.template.name, 0);
+		}
+#endif
 
 		private void AddOrRemoveAutoItem(Item item, bool isAdd)
 		{
@@ -1961,7 +2095,11 @@ namespace Game1
 			if (int.TryParse(strPoint, out var result) && indexAutoPoint != -1 && result > 0)
 			{
 				pointIncrease = result;
+#if UNITY_WEBGL && !UNITY_EDITOR
+				WebGLRoutine.Run(DoAutoIncreasePointWebGL());
+#else
 				new Thread(DoAutoIncreasePoint).Start();
+#endif
 				GameScr.info1.addInfo("Tự động tăng " + strPointTypes[indexAutoPoint] + " đến " + result, 0);
 			}
 			else
@@ -1994,6 +2132,34 @@ namespace Game1
 				Thread.Sleep(500);
 			}
 		}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private IEnumerator DoAutoIncreasePointWebGL()
+		{
+			while (indexAutoPoint != -1 && pointIncrease > 0)
+			{
+				Char player = autoPointForPet ? Char.myPetz() : Char.myCharz();
+				long value = indexAutoPoint switch
+				{
+					0 => player.cHPGoc,
+					1 => player.cMPGoc,
+					2 => player.cDamGoc,
+					3 => player.cDefGoc,
+					4 => player.cCriticalGoc,
+					_ => 0L
+				};
+				if (value >= pointIncrease)
+				{
+					indexAutoPoint = -1;
+					pointIncrease = 0;
+					GameScr.info1.addInfo("Đã đạt chỉ số yêu cầu", 0);
+					break;
+				}
+				Service.gI().upPotential(autoPointForPet, indexAutoPoint, 100);
+				yield return new WaitForSecondsRealtime(0.5f);
+			}
+		}
+#endif
 
 		public void LoadAcc()
 		{
@@ -2891,7 +3057,9 @@ namespace Game1
 						if (listFilterItem.id == item.template.id)
 						{
 							Service.gI().useItem(1, 1, (sbyte)item.indexUI, -1);
+#if !UNITY_WEBGL || UNITY_EDITOR
 							Thread.Sleep(50);
+#endif
 							return;
 						}
 					}
@@ -3047,7 +3215,11 @@ namespace Game1
 					}
 					curSelectIntrinsic = curSelectIntrinsic.Split("dưới ")[0].Trim();
 				}
+#if UNITY_WEBGL && !UNITY_EDITOR
+				WebGLRoutine.Run(DoAutoIntrinsicWebGL());
+#else
 				new Thread(DoAutoIntrinsic).Start();
+#endif
 			}
 			else
 			{
@@ -3067,6 +3239,23 @@ namespace Game1
 				Thread.Sleep(500);
 			}
 		}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private IEnumerator DoAutoIntrinsicWebGL()
+		{
+			while (paramIntrinsic != -1)
+			{
+				Service.gI().speacialSkill(0);
+				yield return new WaitForSecondsRealtime(0.5f);
+				if (paramIntrinsic == -1) yield break;
+				Service.gI().confirmMenu(5, 2);
+				yield return new WaitForSecondsRealtime(0.5f);
+				if (paramIntrinsic == -1) yield break;
+				Service.gI().confirmMenu(5, 0);
+				yield return new WaitForSecondsRealtime(0.5f);
+			}
+		}
+#endif
 
 		public void CheckAutoIntrinsic(string info)
 		{

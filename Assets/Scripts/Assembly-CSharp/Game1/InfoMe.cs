@@ -325,7 +325,7 @@ namespace Game1
 				}
 				else if (s.ToLower().Contains("rương") && s.ToLower().Contains(" đã đầy"))
 				{
-					new Thread(ModFunc.GI().CollectAllThuongDe).Start();
+					ModFunc.GI().StartCollectAllThuongDe();
 					return;
 				}
 			}

@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
+using UnityEngine;
 
 namespace Game1.Mod.XMAP
 {
@@ -95,5 +97,42 @@ namespace Game1.Mod.XMAP
 			ModFunc.GI().MoveTo(xGoback, yGoback);
 			GameScr.isAutoPlay = true;
 		}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		public static IEnumerator GoBackWebGL()
+		{
+			yield return new WaitForSecondsRealtime(5f);
+			if (!isGoBack) yield break;
+			if (!GameScr.gI().magicTree.isUpdate && GameScr.gI().magicTree.currPeas > 0 && TileMap.mapID == Char.myCharz().cgender + 21)
+			{
+				Service.gI().magicTree(1);
+				yield return new WaitForSecondsRealtime(0.5f);
+				GameCanvas.gI().keyPressedz(-5);
+				yield return new WaitForSecondsRealtime(1f);
+			}
+			for (int i = 0; isGoBack && i < GameScr.vItemMap.size(); i++)
+			{
+				ItemMap item = (ItemMap)GameScr.vItemMap.elementAt(i);
+				Char.myCharz().cx = item.x;
+				Service.gI().charMove();
+				yield return new WaitForSecondsRealtime(1f);
+				Service.gI().pickItem(item.itemMapID);
+				yield return new WaitForSecondsRealtime(1f);
+			}
+			if (!isGoBack) yield break;
+			XmapController.StartRunToMapId(mapGoback);
+			while (isGoBack && TileMap.mapID != mapGoback)
+				yield return new WaitForSecondsRealtime(0.2f);
+			while (isGoBack && TileMap.zoneID != zoneGoback)
+			{
+				yield return new WaitForSecondsRealtime(1f);
+				Service.gI().requestChangeZone(zoneGoback, -1);
+			}
+			if (!isGoBack) yield break;
+			yield return new WaitForSecondsRealtime(2f);
+			ModFunc.GI().MoveTo(xGoback, yGoback);
+			GameScr.isAutoPlay = true;
+		}
+#endif
 	}
 }

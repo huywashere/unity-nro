@@ -845,6 +845,9 @@ namespace Game1
 
 		public void RemoveAllItem()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			WebGLRoutine.Run(RemoveAllItemWebGL());
+#else
 			Item[] arrItemBag = Char.myCharz().arrItemBag;
 			foreach (Item item in arrItemBag)
 			{
@@ -855,7 +858,22 @@ namespace Game1
 					Thread.Sleep(300);
 				}
 			}
+#endif
 		}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private System.Collections.IEnumerator RemoveAllItemWebGL()
+		{
+			Item[] items = Char.myCharz().arrItemBag;
+			foreach (Item item in items)
+			{
+				if (item == null) continue;
+				Service.gI().useItem(1, 1, (sbyte)item.indexUI, -1);
+				Service.gI().useItem(2, 1, (sbyte)item.indexUI, -1);
+				yield return new UnityEngine.WaitForSecondsRealtime(0.3f);
+			}
+		}
+#endif
 
 		public static void loadBg()
 		{

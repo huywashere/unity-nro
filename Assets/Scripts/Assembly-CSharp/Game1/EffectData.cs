@@ -24,9 +24,10 @@ namespace Game1
 
 		public ImageInfo getImageInfo(sbyte id)
 		{
+			if (imgInfo == null) return null;
 			for (int i = 0; i < imgInfo.Length; i++)
 			{
-				if (imgInfo[i].ID == id)
+				if (imgInfo[i] != null && imgInfo[i].ID == id)
 				{
 					return imgInfo[i];
 				}
@@ -41,7 +42,7 @@ namespace Game1
 
 		public short[] get(int index)
 		{
-			if (index >= anim_data.Length)
+			if (index < 0 || index >= anim_data.Length)
 			{
 				index = 0;
 			}
@@ -124,13 +125,18 @@ namespace Game1
 							{
 								num2 = frame[j].dy[k];
 							}
-							if (num3 < frame[j].dx[k] + imgInfo[frame[j].idImg[k]].w)
+							int imageIndex = frame[j].idImg[k];
+							if (imageIndex < 0 || imageIndex >= imgInfo.Length || imgInfo[imageIndex] == null)
 							{
-								num3 = frame[j].dx[k] + imgInfo[frame[j].idImg[k]].w;
+								continue;
 							}
-							if (num4 < frame[j].dy[k] + imgInfo[frame[j].idImg[k]].h)
+							if (num3 < frame[j].dx[k] + imgInfo[imageIndex].w)
 							{
-								num4 = frame[j].dy[k] + imgInfo[frame[j].idImg[k]].h;
+								num3 = frame[j].dx[k] + imgInfo[imageIndex].w;
+							}
+							if (num4 < frame[j].dy[k] + imgInfo[imageIndex].h)
+							{
+								num4 = frame[j].dy[k] + imgInfo[imageIndex].h;
 							}
 							width = num3 - num;
 							height = num4 - num2;
@@ -193,13 +199,18 @@ namespace Game1
 							{
 								num2 = frame[j].dy[k];
 							}
-							if (num3 < frame[j].dx[k] + imgInfo[frame[j].idImg[k]].w)
+							int imageIndex = frame[j].idImg[k];
+							if (imageIndex < 0 || imageIndex >= imgInfo.Length || imgInfo[imageIndex] == null)
 							{
-								num3 = frame[j].dx[k] + imgInfo[frame[j].idImg[k]].w;
+								continue;
 							}
-							if (num4 < frame[j].dy[k] + imgInfo[frame[j].idImg[k]].h)
+							if (num3 < frame[j].dx[k] + imgInfo[imageIndex].w)
 							{
-								num4 = frame[j].dy[k] + imgInfo[frame[j].idImg[k]].h;
+								num3 = frame[j].dx[k] + imgInfo[imageIndex].w;
+							}
+							if (num4 < frame[j].dy[k] + imgInfo[imageIndex].h)
+							{
+								num4 = frame[j].dy[k] + imgInfo[imageIndex].h;
 							}
 							width = num3 - num;
 							height = num4 - num2;
@@ -227,6 +238,10 @@ namespace Game1
 							continue;
 						}
 						num7 = (short)Res.abs(num9 + 500);
+						if (num7 >= anim_data.Length)
+						{
+							continue;
+						}
 						anim_data[num7] = new short[num8];
 						Array.Copy(array, 0, anim_data[num7], 0, num8);
 						num8 = 0;
@@ -234,14 +249,14 @@ namespace Game1
 					if (!flag)
 					{
 						anim_data[0] = new short[num8];
-						Array.Copy(array, 0, anim_data[num7], 0, num8);
+						Array.Copy(array, 0, anim_data[0], 0, num8);
 						return;
 					}
 					for (int m = 0; m < 16; m++)
 					{
 						if (anim_data[m] == null)
 						{
-							anim_data[m] = anim_data[2];
+							anim_data[m] = anim_data[2] ?? new short[0];
 						}
 					}
 				}
@@ -253,8 +268,13 @@ namespace Game1
 					}
 				}
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				imgInfo = new ImageInfo[0];
+				frame = new Frame[0];
+				arrFrame = new short[0];
+				anim_data = new short[16][];
+				UnityEngine.Debug.LogWarning("Invalid effect data " + ID + ": " + ex.Message);
 			}
 		}
 
@@ -272,7 +292,7 @@ namespace Game1
 
 		public void paintFrame(mGraphics g, int f, int x, int y, int trans, int layer)
 		{
-			if (this.frame == null || this.frame.Length == 0)
+			if (this.frame == null || f < 0 || f >= this.frame.Length || this.frame[f] == null)
 			{
 				return;
 			}
@@ -280,6 +300,7 @@ namespace Game1
 			for (int i = 0; i < frame.dx.Length; i++)
 			{
 				ImageInfo imageInfo = getImageInfo(frame.idImg[i]);
+				if (imageInfo == null || img == null) continue;
 				try
 				{
 					switch (trans)
@@ -355,13 +376,18 @@ namespace Game1
 							{
 								num2 = frame[j].dy[k];
 							}
-							if (num3 < frame[j].dx[k] + imgInfo[frame[j].idImg[k]].w)
+							int imageIndex = frame[j].idImg[k];
+							if (imageIndex < 0 || imageIndex >= imgInfo.Length || imgInfo[imageIndex] == null)
 							{
-								num3 = frame[j].dx[k] + imgInfo[frame[j].idImg[k]].w;
+								continue;
 							}
-							if (num4 < frame[j].dy[k] + imgInfo[frame[j].idImg[k]].h)
+							if (num3 < frame[j].dx[k] + imgInfo[imageIndex].w)
 							{
-								num4 = frame[j].dy[k] + imgInfo[frame[j].idImg[k]].h;
+								num3 = frame[j].dx[k] + imgInfo[imageIndex].w;
+							}
+							if (num4 < frame[j].dy[k] + imgInfo[imageIndex].h)
+							{
+								num4 = frame[j].dy[k] + imgInfo[imageIndex].h;
 							}
 							width = num3 - num;
 							height = num4 - num2;
@@ -374,8 +400,13 @@ namespace Game1
 					arrFrame[l] = msg.readShort();
 				}
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
+				imgInfo = new ImageInfo[0];
+				frame = new Frame[0];
+				arrFrame = new short[0];
+				anim_data = new short[16][];
+				UnityEngine.Debug.LogWarning("Invalid boss effect data " + ID + ": " + ex.Message);
 			}
 		}
 	}

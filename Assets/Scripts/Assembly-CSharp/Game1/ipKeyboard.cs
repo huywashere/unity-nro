@@ -18,6 +18,10 @@ namespace Game1
 		public static void openKeyBoard(string caption, int type, string text, Command action)
 		{
 			act = action;
+#if UNITY_WEBGL && !UNITY_EDITOR
+			WebInputBridge.Open(text, type, 256, caption, 2);
+			return;
+#endif
 			TouchScreenKeyboardType keyboardType = ((type == 0 || type == 2) ? TouchScreenKeyboardType.ASCIICapable : TouchScreenKeyboardType.NumberPad);
 			TouchScreenKeyboard.hideInput = false;
 			tk = TouchScreenKeyboard.Open(text, keyboardType, autocorrection: false, multiline: false, type == 2, alert: false, caption);
@@ -25,6 +29,15 @@ namespace Game1
 
 		public static void update()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			if (WebInputBridge.IsSubmitted(2))
+			{
+				string value = WebInputBridge.Read(2);
+				WebInputBridge.Close(2);
+				act?.perform(value);
+			}
+			return;
+#endif
 			try
 			{
 				if (tk != null && tk.done)

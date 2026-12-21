@@ -675,6 +675,12 @@ namespace Game1
 					cmdDoneAction.performAction();
 				}
 			}
+#if UNITY_WEBGL && !UNITY_EDITOR
+			if (currentTField == this && WebInputBridge.HasChange(1))
+			{
+				setText(WebInputBridge.Read(1));
+			}
+#endif
 			counter++;
 			if (keyInActiveState > 0)
 			{
@@ -738,6 +744,13 @@ namespace Game1
 					kb.text = currentTField.text;
 				}
 			}
+#if UNITY_WEBGL && !UNITY_EDITOR
+			else if (currentTField == this)
+			{
+				WebInputBridge.Close(1);
+				currentTField = null;
+			}
+#endif
 		}
 
 		public void setFocusWithKb(bool isFocus)
@@ -756,6 +769,9 @@ namespace Game1
 			else if (currentTField == this)
 			{
 				currentTField = null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+				WebInputBridge.Close(1);
+#endif
 			}
 			if (currentTField == null
 #if !UNITY_WEBGL || UNITY_EDITOR
@@ -766,6 +782,11 @@ namespace Game1
 				return;
 			}
 			this.isFocus = true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+			WebInputBridge.Open(currentTField.text, inputType, maxTextLenght, currentTField.name, 1,
+				currentTField.x, currentTField.y, currentTField.width, currentTField.height, GameCanvas.w, GameCanvas.h);
+			return;
+#endif
 			TouchScreenKeyboard.hideInput = !currentTField.showSubTextField;
 			TouchScreenKeyboardType keyboardType = TouchScreenKeyboardType.ASCIICapable;
 			if (inputType == INPUT_TYPE_NUMERIC)
