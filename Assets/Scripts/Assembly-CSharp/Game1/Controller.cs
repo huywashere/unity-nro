@@ -1373,95 +1373,55 @@ namespace Game1
 				}
 				case -63:
 				{
-					byte b16 = msg.reader().readUnsignedByte();
-					sbyte b17 = msg.reader().readByte();
-					int[] array5 = new int[b17];
-					if (b17 > 0)
+					int bagId = msg.reader().readUnsignedByte();
+					int iconCount = msg.reader().readUnsignedByte();
+					if (msg.reader().available() < iconCount * 2)
 					{
-						for (int num49 = 0; num49 < b17; num49++)
-						{
-							array5[num49] = msg.reader().readShort();
-						}
+						Debug.LogWarning("NRO bag image packet truncated: bag=" + bagId + " count=" + iconCount);
+						break;
 					}
-					short iD2;
-					try
+					int[] icons = new int[iconCount];
+					for (int i = 0; i < iconCount; i++)
 					{
-						iD2 = msg.reader().readShort();
-					}
-					catch
-					{
-						iD2 = b16;
-					}
-					if (b17 > 0)
-					{
-						for (int num50 = 0; num50 < b17; num50++)
-						{
-							try
-							{
-								array5[num50] = msg.reader().readInt();
-							}
-							catch
-							{
-							}
-						}
+						icons[i] = msg.reader().readShort();
 					}
 					ClanImage v = new ClanImage
 					{
-						ID = iD2,
-						idImage = array5
+						ID = bagId,
+						idImage = icons
 					};
-					if (b17 > 0)
+					if (iconCount > 0)
 					{
-						ClanImage.idImages.put(b16 + string.Empty, v);
+						ClanImage.idImages.put(bagId + string.Empty, v);
 					}
 					break;
 				}
 				case -62:
 				{
-					byte b7 = msg.reader().readUnsignedByte();
-					sbyte b8 = msg.reader().readByte();
-					int[] array3 = new int[b8];
-					if (b8 > 0)
+					int bagId = msg.reader().readUnsignedByte();
+					int iconCount = msg.reader().readUnsignedByte();
+					if (msg.reader().available() < iconCount * 2)
 					{
-						for (int num24 = 0; num24 < b8; num24++)
+						Debug.LogWarning("NRO flag image packet truncated: bag=" + bagId + " count=" + iconCount);
+						break;
+					}
+					int[] icons = new int[iconCount];
+					for (int i = 0; i < iconCount; i++)
+					{
+						icons[i] = msg.reader().readShort();
+						if (icons[i] > 0)
 						{
-							array3[num24] = msg.reader().readShort();
-							if (array3[num24] > 0)
-							{
-								SmallImage.vKeys.addElement(array3[num24] + string.Empty);
-							}
+							SmallImage.vKeys.addElement(icons[i] + string.Empty);
 						}
 					}
-					short iD;
-					try
-					{
-						iD = msg.reader().readShort();
-					}
-					catch
-					{
-						iD = b7;
-					}
-					if (b8 > 0)
-					{
-						for (int num25 = 0; num25 < b8; num25++)
-						{
-							try
-							{
-								array3[num25] = msg.reader().readInt();
-							}
-							catch
-							{
-							}
-							if (array3[num25] > 0)
-							{
-								SmallImage.vKeys.addElement(array3[num25] + string.Empty);
-							}
-						}
-					}
-					ClanImage clanImage = ClanImage.getClanImage(iD);
+					ClanImage clanImage = ClanImage.getClanImage((short)bagId);
 					if (clanImage != null)
 					{
-						clanImage.idImage = array3;
+						clanImage.idImage = icons;
+					}
+					else
+					{
+						ClanImage.idImages.put(bagId + string.Empty, new ClanImage { ID = bagId, idImage = icons });
 					}
 					break;
 				}

@@ -5483,6 +5483,10 @@ namespace Game1
 
 		public void paintBag(mGraphics g, int[] id, int x, int y, int dir, bool isPaintChar)
 		{
+			if (id == null || id.Length == 0)
+			{
+				return;
+			}
 			int num = 0;
 			int num2 = 0;
 			if (statusMe == 6)

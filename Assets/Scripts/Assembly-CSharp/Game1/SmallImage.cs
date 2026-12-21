@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game1.Assets.src.e;
+using UnityEngine;
 
 namespace Game1
 {
@@ -25,6 +26,29 @@ namespace Game1
 		public static short maxSmall;
 
 		public static Dictionary<int, Image> imageRaw = new Dictionary<int, Image>();
+
+		private static readonly HashSet<int> invalidImageIds = new HashSet<int>();
+
+		private static bool canDraw(int id)
+		{
+			if (id >= 0 && imgNew != null && id < imgNew.Length)
+			{
+				return true;
+			}
+			if (invalidImageIds.Count < 20 && invalidImageIds.Add(id))
+			{
+				Debug.LogWarning("NRO invalid small image id=" + id + " count=" + (imgNew == null ? 0 : imgNew.Length));
+			}
+			return false;
+		}
+
+		private static bool useStandaloneImage(int id)
+		{
+			return smallImg == null || id >= smallImg.Length || smallImg[id] == null || smallImg[id].Length < 5 ||
+				smallImg[id][0] < 0 || smallImg[id][0] >= imgbig.Length ||
+				smallImg[id][1] < 0 || smallImg[id][2] < 0 || smallImg[id][3] <= 0 || smallImg[id][4] <= 0 ||
+				smallImg[id][1] >= 256 || smallImg[id][2] >= 256 || smallImg[id][3] >= 256 || smallImg[id][4] >= 256;
+		}
 
 		public SmallImage()
 		{
@@ -91,6 +115,10 @@ namespace Game1
 
 		public static void createImage(int id)
 		{
+			if (!canDraw(id))
+			{
+				return;
+			}
 			if (mGraphics.zoomLevel == 1)
 			{
 				Image image = GameCanvas.loadImage("/SmallImage/Small" + id + ".png");
@@ -136,11 +164,15 @@ namespace Game1
 
 		public static void drawSmallImage(mGraphics g, int id, int x, int y, int transform, int anchor)
 		{
+			if (!canDraw(id))
+			{
+				return;
+			}
 			if (imgbig != null)
 			{
 				if (smallImg != null)
 				{
-					if (id >= smallImg.Length || smallImg[id][1] >= 256 || smallImg[id][3] >= 256 || smallImg[id][2] >= 256 || smallImg[id][4] >= 256)
+					if (useStandaloneImage(id))
 					{
 						Small small = imgNew[id];
 						if (small == null)
@@ -192,11 +224,15 @@ namespace Game1
 
 		public static void drawSmallImageScaled(mGraphics g, int id, int x, int y, int transform, int anchor, float scaleX, float scaleY)
 		{
+			if (!canDraw(id))
+			{
+				return;
+			}
 			if (imgbig != null)
 			{
 				if (smallImg != null)
 				{
-					if (id >= smallImg.Length || smallImg[id][1] >= 256 || smallImg[id][3] >= 256 || smallImg[id][2] >= 256 || smallImg[id][4] >= 256)
+					if (useStandaloneImage(id))
 					{
 						Small small = imgNew[id];
 						if (small == null)
@@ -242,6 +278,10 @@ namespace Game1
 
 		public static void drawSmallImage(mGraphics g, int id, int f, int x, int y, int w, int h, int transform, int anchor)
 		{
+			if (!canDraw(id))
+			{
+				return;
+			}
 			if (imgbig == null)
 			{
 				Small small = imgNew[id];
@@ -269,7 +309,7 @@ namespace Game1
 					}
 				}
 			}
-			else if (id >= smallImg.Length || smallImg[id] == null || smallImg[id][1] >= 256 || smallImg[id][3] >= 256 || smallImg[id][2] >= 256 || smallImg[id][4] >= 256)
+			else if (useStandaloneImage(id))
 			{
 				Small small3 = imgNew[id];
 				if (small3 == null)
