@@ -97,9 +97,6 @@ namespace Game1
 			// The browser uses the same touch controls and HUD as the Android build.
 			// Platform-specific APIs remain guarded below.
 			bool web = Application.platform == RuntimePlatform.WebGLPlayer;
-#if UNITY_WEBGL && !UNITY_EDITOR
-			WebGLInput.captureAllKeyboardInput = false;
-#endif
 			isPC = !web && Application.platform != RuntimePlatform.Android && Application.platform != RuntimePlatform.IPhonePlayer;
 			if (Application.platform == RuntimePlatform.Android)
 			{

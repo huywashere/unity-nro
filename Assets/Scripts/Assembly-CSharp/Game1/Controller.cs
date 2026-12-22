@@ -4627,6 +4627,7 @@ namespace Game1
 			GameScr.info1.isUpdate = false;
 			GameScr.info2.isUpdate = false;
 			GameScr.lockTick = 0;
+			isStopReadMessage = false;
 			GameCanvas.panel.isShow = false;
 			SoundMn.gI().stopAll();
 			if (!GameScr.isLoadAllData && !CreateCharScr.isCreateChar)
@@ -4646,6 +4647,7 @@ namespace Game1
 			Char.myCharz().skillPaint = null;
 			Char.myCharz().setMabuHold(m: false);
 			Char.myCharz().skillPaintRandomPaint = null;
+			Char.myCharz().isTeleport = false;
 			GameCanvas.clearAllPointerEvent();
 			if (Char.myCharz().cy >= TileMap.pxh - 100)
 			{

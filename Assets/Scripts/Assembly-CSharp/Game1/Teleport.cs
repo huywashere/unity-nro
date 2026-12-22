@@ -60,12 +60,14 @@ namespace Game1
 			this.planet = planet;
 			tPrepare = 0;
 			int num = 0;
+			bool foundLandingTile = false;
 			while (num < 100)
 			{
 				num++;
 				y2 += 12;
 				if (TileMap.tileTypeAt(x, y2, 2))
 				{
+					foundLandingTile = true;
 					if (y2 % 24 != 0)
 					{
 						y2 -= y2 % 24;
@@ -73,6 +75,13 @@ namespace Game1
 					break;
 				}
 			}
+#if UNITY_WEBGL && !UNITY_EDITOR
+			// A missing collision column must not leave the player in a permanent landing animation.
+			if (isMe && type == 1 && !foundLandingTile)
+			{
+				y2 = System.Math.Max(48, TileMap.pxh - 48);
+			}
+#endif
 			isDown = true;
 			isUp = false;
 			if (this.planet > 2)
@@ -234,7 +243,14 @@ namespace Game1
 					GameScr.findCharInMap(id).cy = y - 30;
 					GameScr.findCharInMap(id).statusMe = 4;
 				}
-				if (Res.abs(y - y2) < 50 && TileMap.tileTypeAt(x, y, 2))
+				bool hasLanded = Res.abs(y - y2) < 50 && TileMap.tileTypeAt(x, y, 2);
+#if UNITY_WEBGL && !UNITY_EDITOR
+				if (isMe && type == 1 && y >= y2 - 8)
+				{
+					hasLanded = true;
+				}
+#endif
+				if (hasLanded)
 				{
 					tHole = true;
 					if (planet < 3)
